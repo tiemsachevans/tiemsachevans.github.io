@@ -195,7 +195,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       ["dailyQuote", loadRandomDailyQuote],
       ["topRanking", loadTopRanking],
       ["cfsNotes", loadCfsNotes],
-      ["randomCharacter", displayRandomCharacter],
+      ["fortune", initFortune],
       ["userSession", checkUserSession],
       ["deepLink", restoreCharViewFromHash],
     ].map(([label, fn]) => runStartupTask(label, fn));
@@ -834,7 +834,7 @@ function reinitializePageScripts() {
     syncCharacterVotes(),
     loadTopRanking(),
     loadCfsNotes(),
-    displayRandomCharacter(),
+    initFortune(),
     loadRandomDailyQuote(),
     checkNewCharacter(),
   ];
@@ -2449,7 +2449,7 @@ const HW_SPRITES = {
   leafBrown: hwLeaf('#a0522d'),
 };
 
-// ==================== HIỆU ỨNG TUYẾT RƠI GIÁNG SINH ====================
+// ==================== HIỆU ỨNG PHÁO HOA NĂM MỚI ====================
 function initDustParticles() {
   let canvas = document.getElementById("dustCanvas");
   if (!canvas) {
@@ -2457,404 +2457,59 @@ function initDustParticles() {
     canvas.id = "dustCanvas";
     document.body.appendChild(canvas);
   }
-  if (canvas.dataset.xmasActive === "1") return;
-  canvas.dataset.xmasActive = "1";
+  if (canvas.dataset.nyActive === "1") return;
+  canvas.dataset.nyActive = "1";
   canvas.style.opacity = "1";
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   const ctx = canvas.getContext("2d");
-  let dpr = 1;
-  let width = window.innerWidth;
-  let height = window.innerHeight;
-
-  const particleCount = Math.min(Math.floor((width * height) / 14000), 90);
-  const particles = [];
+  const colors = ["230, 57, 70", "245, 180, 40", "255, 120, 160", "90, 170, 255"];
   const sparks = [];
-  const bulbColors = ["255, 70, 70", "255, 205, 80", "90, 220, 120", "90, 170, 255"];
-  const baubleColors = ["220, 50, 60", "40, 140, 80", "212, 175, 55", "70, 130, 220"];
-  let shootingStar = null;
-  const reduceMotion =
-    typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let next = 0;
 
-  const iconSrc = "./images/icon_xmas.png";
-  const iconImage = new Image();
-  let iconReady = false;
-  let iconSprite = iconImage;
-
-  function buildIconSprite() {
-    const maxWidth = Math.ceil(54 * dpr);
-    let source = iconImage;
-    let w = iconImage.naturalWidth;
-    let h = iconImage.naturalHeight;
-    while (w / 2 > maxWidth) {
-      w = Math.floor(w / 2);
-      h = Math.floor(h / 2);
-      const step = document.createElement("canvas");
-      step.width = w;
-      step.height = h;
-      const stepCtx = step.getContext("2d");
-      stepCtx.imageSmoothingEnabled = true;
-      stepCtx.imageSmoothingQuality = "high";
-      stepCtx.drawImage(source, 0, 0, w, h);
-      source = step;
-    }
-    iconSprite = source;
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
   }
 
-  function resizeCanvas() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    canvas.style.width = width + "px";
-    canvas.style.height = height + "px";
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    if (iconReady) buildIconSprite();
-  }
-
-  iconImage.onload = () => {
-    iconReady = true;
-    buildIconSprite();
-  };
-  iconImage.src = iconSrc;
-  resizeCanvas();
-  window.addEventListener("resize", resizeCanvas);
-
-  class SnowParticle {
-    constructor() {
-      this.reset(true);
-    }
-
-    reset(initial = false) {
-      const roll = Math.random();
-      this.type =
-        roll < 0.52
-          ? "dot"
-          : roll < 0.72
-            ? "crystal"
-            : roll < 0.78
-              ? "star"
-              : roll < 0.83
-                ? "bauble"
-                : roll < 0.87
-                  ? "cane"
-                  : "icon";
-      this.x = Math.random() * width;
-      this.y = initial ? Math.random() * height : -20;
-
-      if (this.type === "dot") {
-        this.radius = Math.random() * 2.4 + 1;
-        this.vy = Math.random() * 0.7 + 0.35;
-        this.color = "255, 255, 255";
-      } else if (this.type === "crystal") {
-        this.radius = Math.random() * 5 + 5;
-        this.vy = Math.random() * 0.45 + 0.25;
-        this.color = Math.random() > 0.5 ? "225, 240, 255" : "255, 255, 255";
-      } else if (this.type === "star") {
-        this.radius = Math.random() * 3 + 3;
-        this.vy = Math.random() * 0.35 + 0.2;
-        this.color = Math.random() > 0.4 ? "255, 215, 90" : "255, 120, 120";
-      } else if (this.type === "bauble") {
-        this.radius = Math.random() * 3 + 6;
-        this.vy = Math.random() * 0.35 + 0.3;
-        this.color = baubleColors[Math.floor(Math.random() * baubleColors.length)];
-      } else if (this.type === "cane") {
-        this.radius = Math.random() * 4 + 9;
-        this.vy = Math.random() * 0.3 + 0.25;
-        this.color = "255, 255, 255";
-      } else {
-        this.radius = Math.random() * 9 + 18;
-        this.vy = Math.random() * 0.35 + 0.35;
-        this.color = "255, 255, 255";
-      }
-
-      this.opacity =
-        this.type === "bauble" || this.type === "cane" || this.type === "icon"
-          ? 1
-          : Math.random() * 0.2 + 0.8;
-      this.swayAmp = Math.random() * 0.6 + 0.2;
-      this.swaySpeed = Math.random() * 0.02 + 0.008;
-      this.phase = Math.random() * Math.PI * 2;
-      this.angle = Math.random() * Math.PI * 2;
-      this.spin = (Math.random() - 0.5) * 0.03;
-      this.twinkle = Math.random() * Math.PI * 2;
-    }
-
-    update() {
-      this.phase += this.swaySpeed;
-      this.x += Math.sin(this.phase) * this.swayAmp + 0.12;
-      this.y += this.vy;
-      this.angle += this.spin;
-      this.twinkle += 0.05;
-
-      if (this.y > height + 20 || this.x < -20 || this.x > width + 20) {
-        this.reset();
-        this.y = -20;
-      }
-    }
-
-    draw() {
-      ctx.save();
-      ctx.translate(this.x, this.y);
-
-      if (this.type === "dot") {
-        ctx.beginPath();
-        ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${this.color}, ${this.opacity})`;
-        ctx.shadowBlur = 8 * dpr;
-        ctx.shadowColor = "rgba(200, 225, 255, 0.9)";
-        ctx.fill();
-      } else if (this.type === "crystal") {
-        ctx.rotate(this.angle);
-        ctx.strokeStyle = `rgba(${this.color}, ${this.opacity})`;
-        ctx.lineWidth = 1.3;
-        ctx.lineCap = "round";
-        ctx.shadowBlur = 6 * dpr;
-        ctx.shadowColor = "rgba(200, 225, 255, 0.9)";
-        const r = this.radius;
-        ctx.beginPath();
-        for (let k = 0; k < 6; k++) {
-          ctx.rotate(Math.PI / 3);
-          ctx.moveTo(0, 0);
-          ctx.lineTo(0, r);
-          ctx.moveTo(0, r * 0.55);
-          ctx.lineTo(r * 0.3, r * 0.8);
-          ctx.moveTo(0, r * 0.55);
-          ctx.lineTo(-r * 0.3, r * 0.8);
-        }
-        ctx.stroke();
-      } else if (this.type === "star") {
-        const pulse = 0.55 + 0.45 * Math.sin(this.twinkle);
-        const r = this.radius * (0.8 + 0.4 * pulse);
-        ctx.rotate(this.angle * 0.5);
-        ctx.fillStyle = `rgba(${this.color}, ${0.6 + 0.4 * pulse})`;
-        ctx.shadowBlur = 12 * dpr;
-        ctx.shadowColor = `rgba(${this.color}, 0.9)`;
-        ctx.beginPath();
-        for (let k = 0; k < 8; k++) {
-          const rad = k % 2 === 0 ? r : r * 0.28;
-          const a = (Math.PI / 4) * k;
-          ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
-        }
-        ctx.closePath();
-        ctx.fill();
-      } else if (this.type === "bauble") {
-        const r = this.radius;
-        ctx.rotate(Math.sin(this.phase) * 0.35);
-        ctx.shadowBlur = 10 * dpr;
-        ctx.shadowColor = `rgba(${this.color}, 0.7)`;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${this.color}, ${this.opacity})`;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.beginPath();
-        ctx.arc(-r * 0.35, -r * 0.35, r * 0.28, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
-        ctx.fill();
-        ctx.fillStyle = "rgba(212, 175, 55, 0.95)";
-        ctx.fillRect(-r * 0.3, -r - r * 0.28, r * 0.6, r * 0.32);
-        ctx.strokeStyle = "rgba(212, 175, 55, 0.95)";
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(0, -r - r * 0.5, r * 0.22, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (this.type === "cane") {
-        const r = this.radius;
-        const hook = r * 0.35;
-        ctx.rotate(Math.sin(this.phase * 1.3) * 0.5);
-        ctx.lineCap = "round";
-        ctx.shadowBlur = 6 * dpr;
-        ctx.shadowColor = "rgba(255, 255, 255, 0.6)";
-        const tracePath = () => {
-          ctx.beginPath();
-          ctx.moveTo(0, r * 0.5);
-          ctx.lineTo(0, -r * 0.5 + hook);
-          ctx.arc(hook, -r * 0.5 + hook, hook, Math.PI, 0);
-        };
-        ctx.lineWidth = 4.2;
-        ctx.strokeStyle = `rgba(255, 255, 255, ${this.opacity})`;
-        tracePath();
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-        ctx.setLineDash([3, 3.5]);
-        ctx.strokeStyle = `rgba(220, 40, 55, ${this.opacity})`;
-        tracePath();
-        ctx.stroke();
-      } else if (iconReady) {
-        const w = this.radius * 2;
-        const ratio = iconImage.naturalWidth ? iconImage.naturalHeight / iconImage.naturalWidth : 1;
-        const h = w * ratio;
-        ctx.rotate(Math.sin(this.phase) * 0.4);
-        ctx.shadowBlur = 8 * dpr;
-        ctx.shadowColor = "rgba(255, 255, 255, 0.55)";
-        ctx.drawImage(iconSprite, -w / 2, -h / 2, w, h);
-      }
-
-      ctx.restore();
+  function burst(x, y, count) {
+    if (sparks.length > 240) return;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count;
+      const v = Math.random() * 2 + 1;
+      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color });
     }
   }
 
-  for (let i = 0; i < particleCount; i++) {
-    particles.push(new SnowParticle());
-  }
-
-  function navBottom() {
-    const nav = document.querySelector(".navbar");
-    if (!nav) return 0;
-    return Math.max(0, nav.getBoundingClientRect().bottom);
-  }
-
-  function drawLights(t) {
-    const swagWidth = width < 600 ? 110 : 170;
-    const swags = Math.max(2, Math.round(width / swagWidth));
-    const w = width / swags;
-    const sag = width < 600 ? 14 : 20;
-
-    ctx.save();
-    ctx.translate(0, navBottom());
-    ctx.lineWidth = 1.4;
-    ctx.strokeStyle = "rgba(40, 60, 45, 1)";
-    ctx.beginPath();
-    for (let s = 0; s < swags; s++) {
-      ctx.moveTo(s * w, 0);
-      ctx.quadraticCurveTo(s * w + w / 2, sag * 2, (s + 1) * w, 0);
+  function animate(t) {
+    if (!canvas.isConnected) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (t > next) {
+      burst(Math.random() * canvas.width, Math.random() * canvas.height * 0.5 + 60, 28);
+      next = t + 1800 + Math.random() * 1800;
     }
-    ctx.stroke();
-
-    let n = 0;
-    for (let s = 0; s < swags; s++) {
-      for (let b = 1; b <= 4; b++) {
-        const u = b / 5;
-        const x = s * w + w * u;
-        const y = 4 * (1 - u) * u * sag;
-        const pulse = 0.5 + 0.5 * Math.sin((reduceMotion ? 0 : t) * 0.003 + n * 1.7);
-        const color = bulbColors[n % bulbColors.length];
-
-        ctx.shadowBlur = (14 * pulse + 4) * dpr;
-        ctx.shadowColor = `rgba(${color}, 0.95)`;
-        ctx.fillStyle = `rgba(${color}, ${0.65 + 0.35 * pulse})`;
-        ctx.beginPath();
-        ctx.ellipse(x, y + 5, 3, 4.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = "rgba(40, 60, 45, 0.95)";
-        ctx.fillRect(x - 1.5, y, 3, 2.5);
-        n++;
-      }
-    }
-    ctx.restore();
-  }
-
-  function drawShootingStar() {
-    if (!shootingStar && !reduceMotion && Math.random() < 0.0012) {
-      shootingStar = {
-        x: Math.random() * width * 0.8 + width * 0.2,
-        y: Math.random() * height * 0.3,
-        vx: -(Math.random() * 4 + 8),
-        vy: Math.random() * 2 + 3.5,
-        life: 1,
-      };
-    }
-    if (!shootingStar) return;
-
-    const s = shootingStar;
-    s.x += s.vx;
-    s.y += s.vy;
-    s.life -= 0.012;
-    if (s.life <= 0 || s.x < -120 || s.y > height + 120) {
-      shootingStar = null;
-      return;
-    }
-
-    const tailX = s.x - s.vx * 9;
-    const tailY = s.y - s.vy * 9;
-    const grad = ctx.createLinearGradient(s.x, s.y, tailX, tailY);
-    grad.addColorStop(0, `rgba(255, 250, 220, ${s.life})`);
-    grad.addColorStop(1, "rgba(255, 250, 220, 0)");
-
-    ctx.save();
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = 2.2;
-    ctx.lineCap = "round";
-    ctx.shadowBlur = 10 * dpr;
-    ctx.shadowColor = "rgba(255, 240, 180, 0.9)";
-    ctx.beginPath();
-    ctx.moveTo(s.x, s.y);
-    ctx.lineTo(tailX, tailY);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, 2.4, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255, 255, 240, ${s.life})`;
-    ctx.fill();
-    ctx.restore();
-  }
-
-  function drawSparks() {
-    ctx.save();
     for (let i = sparks.length - 1; i >= 0; i--) {
       const p = sparks[i];
       p.x += p.vx;
       p.y += p.vy;
-      p.vy += 0.06;
-      p.vx *= 0.98;
-      p.life -= 0.022;
+      p.vy += 0.025;
+      p.life -= 0.014;
       if (p.life <= 0) {
         sparks.splice(i, 1);
         continue;
       }
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * p.life + 0.4, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(${p.color}, ${p.life})`;
-      ctx.shadowBlur = 8 * dpr;
-      ctx.shadowColor = `rgba(${p.color}, 0.9)`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.restore();
-  }
-
-  function burstSparks(x, y) {
-    if (sparks.length > 150) return;
-    for (let i = 0; i < 12; i++) {
-      const a = (Math.PI * 2 * i) / 12 + Math.random() * 0.4;
-      const speed = Math.random() * 2.5 + 1.5;
-      sparks.push({
-        x,
-        y,
-        vx: Math.cos(a) * speed,
-        vy: Math.sin(a) * speed - 0.8,
-        life: 1,
-        size: Math.random() * 2 + 1.5,
-        color: bulbColors[Math.floor(Math.random() * bulbColors.length)],
-      });
-    }
-  }
-
-  const onClick = (e) => {
-    if (!canvas.isConnected) {
-      document.removeEventListener("click", onClick);
-      return;
-    }
-    burstSparks(e.clientX, e.clientY);
-  };
-  document.addEventListener("click", onClick);
-
-  function animate(t) {
-    if (!canvas.isConnected) return;
-    ctx.clearRect(0, 0, width, height);
-    for (let i = 0; i < particles.length; i++) {
-      particles[i].update();
-      particles[i].draw();
-    }
-    drawShootingStar();
-    drawSparks();
-    drawLights(t || 0);
     requestAnimationFrame(animate);
   }
 
+  resize();
+  window.addEventListener("resize", resize);
+  document.addEventListener("click", (e) => burst(e.clientX, e.clientY, 14));
   requestAnimationFrame(animate);
 }
 
@@ -3196,58 +2851,114 @@ async function loadTopRanking() {
   }
 }
 
-// ==================== HIỂN THỊ NHÂN VẬT NGẪU NHIÊN ====================
-async function displayRandomCharacter() {
-  const container = document.getElementById("randomCharCard");
-  if (!container) return;
+// ==================== ĐẾM NGƯỢC NĂM MỚI ====================
+let countdownTimer = null;
 
-  container.innerHTML = `<span class="random-placeholder-text">Đang tìm tri kỷ...</span>`;
-  container.classList.add("fade-out");
+function initCountdown() {
+  clearInterval(countdownTimer);
+  const el = document.getElementById("nyCountdown");
+  if (!el) return;
+  const target = new Date("2027-01-01T00:00:00+07:00").getTime();
+  let counting = Date.now() < target;
 
-  const characters = await getAllCharacters();
-
-  setTimeout(() => {
-    if (!characters || characters.length === 0) {
-      container.innerHTML = `<span class="random-placeholder-text">Không tìm thấy dữ liệu.</span>`;
-    } else {
-      const validChars = characters.filter((c) => c.name && c.name !== "Coming Soon...");
-      const randomChar = validChars[Math.floor(Math.random() * validChars.length)];
-      const userLikedList = getLocalLikedCharacters();
-      const isLiked = userLikedList.some(
-        (n) => n.trim().toLowerCase() === randomChar.name.trim().toLowerCase()
-      );
-
-      container.innerHTML = `
-        <div class="random-card-content" data-char-name="${escapeHTML(randomChar.name || '')}">
-          <h4 class="random-char-name">${escapeHTML(randomChar.name)}</h4>
-          <div class="random-char-stats">
-            <div class="random-likes">
-              <i class="bi ${isLiked ? 'bi-heart-fill' : 'bi-heart'}" style="color: ${isLiked ? '#ff4d4d' : '#8b3a3a'};"></i> 
-              <span>${randomChar.votes || 0}</span> lượt thích
-            </div>
-            <div class="random-feedbacks">
-              <i class="bi bi-bookmark-fill"></i> ${escapeHTML(randomChar.title || "Nhân vật")}
-            </div>
-          </div>
-          <span class="random-hint-text">Nhấp để mở xem chi tiết nhân vật ✨</span>
-        </div>
-      `;
-
-      const randomContent = container.querySelector(".random-card-content");
-      if (randomContent) {
-        randomContent.addEventListener("click", () => {
-          const name = randomContent.getAttribute("data-char-name");
-          if (name) openBotModalByName(name);
-        });
-      }
+  function tick() {
+    const left = Math.ceil((target - Date.now()) / 1000);
+    if (left > 0) {
+      const d = Math.floor(left / 86400);
+      const [h, m, s] = [left / 3600 % 24, left / 60 % 60, left % 60].map((v) => String(Math.floor(v)).padStart(2, "0"));
+      el.textContent = `Còn ${d} ngày ${h}:${m}:${s} đến 2027`;
+      return;
     }
-    container.classList.remove("fade-out");
-  }, 250);
+    el.textContent = "Chúc Mừng Năm Mới 2027";
+    clearInterval(countdownTimer);
+    if (counting && typeof confetti === "function") {
+      [0.2, 0.5, 0.8].forEach((x) => confetti({ particleCount: 120, spread: 90, origin: { x, y: 0.6 }, disableForReducedMotion: true }));
+    }
+    counting = false;
+  }
+
+  tick();
+  if (counting) countdownTimer = setInterval(tick, 1000);
 }
 
-document
-  .getElementById("randomBtn")
-  ?.addEventListener("click", displayRandomCharacter);
+// ==================== RÚT QUẺ ĐẦU NĂM ====================
+const FORTUNES = [
+  { key: "daicat", weight: 15, han: "大吉", name: "Đại cát", backup: "Năm mới rực rỡ, điều bạn chờ lâu rồi cũng gõ cửa." },
+  { key: "cat", weight: 35, han: "吉", name: "Cát", backup: "Đường đi thuận bước, gặp người tử tế, việc làm hanh thông." },
+  { key: "tieucat", weight: 35, han: "小吉", name: "Tiểu cát", backup: "Những niềm vui nhỏ sẽ ghé thăm bạn thật đều đặn." },
+  { key: "binh", weight: 15, han: "平", name: "Bình", backup: "Cứ thong thả, bình yên cũng là một loại may mắn." },
+];
+const FORTUNE_STORE = "evansFortune";
+
+function getToday() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+}
+
+function readFortune() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FORTUNE_STORE));
+    return saved && saved.day === getToday() ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function showFortune(saved) {
+  const box = document.getElementById("randomCharCard");
+  const btn = document.getElementById("randomBtn");
+  const f = FORTUNES.find((x) => x.key === saved.key);
+  if (!box || !f) return;
+  box.innerHTML = `
+    <div class="fortune-card fortune-${f.key}">
+      <div class="fortune-top">Quẻ đầu năm 2027</div>
+      <div class="fortune-han">${f.han}</div>
+      <h4 class="fortune-name">${f.name}</h4>
+      <p class="fortune-wish">${escapeHTML(saved.wish)}</p>
+      <div class="fortune-sign">Tiệm Sách Evans</div>
+    </div>`;
+  if (btn) {
+    btn.textContent = "Mai rút tiếp nhé";
+    btn.disabled = true;
+  }
+}
+
+async function fetchWish(f) {
+  try {
+    const client = await getSupabase();
+    const timeout = new Promise((resolve) => setTimeout(resolve, 6000, {}));
+    const { data } = await Promise.race([client.functions.invoke("daily-fortune"), timeout]);
+    const list = data?.[f.key];
+    if (list?.length) return String(list[Math.floor(Math.random() * list.length)]);
+  } catch (err) {
+    console.warn(err);
+  }
+  return f.backup;
+}
+
+async function drawFortune() {
+  const btn = document.getElementById("randomBtn");
+  if (readFortune() || !btn || btn.disabled) return;
+  btn.disabled = true;
+  btn.textContent = "Đang lật trang…";
+  let roll = Math.random() * 100;
+  const f = FORTUNES.find((x) => (roll -= x.weight) < 0) || FORTUNES[3];
+  const saved = { day: getToday(), key: f.key, wish: await fetchWish(f) };
+  try {
+    localStorage.setItem(FORTUNE_STORE, JSON.stringify(saved));
+  } catch (err) {
+    console.warn(err);
+  }
+  showFortune(saved);
+}
+
+function initFortune() {
+  initCountdown();
+  const btn = document.getElementById("randomBtn");
+  if (!btn) return;
+  btn.onclick = drawFortune;
+  const saved = readFortune();
+  if (saved) showFortune(saved);
+}
 
 // ==================== CFS SUBMISSION ====================
 function initColorPicker() {

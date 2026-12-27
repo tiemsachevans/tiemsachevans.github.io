@@ -38,8 +38,8 @@
     <link rel="preload" as="image" href="images/loader-bg.webp" />
     <link rel="stylesheet" href="style.css" />
     <title>Tiệm Sách Nhỏ Của Evans</title>
-    <link rel="icon" type="image/png" href="./images/icon_xmas.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./images/avatar_xmas.jpg">
+    <link rel="icon" type="image/png" href="./images/icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./images/avatar.jpeg">
     <link rel="manifest" href="/manifest.json">
   </head>
 
@@ -178,7 +178,8 @@
       <div class="banner">
         <img class="banner-bg" src="./images/banner.jpg" alt="Background" />
         <div class="banner-content">
-          <img class="banner-avatar" src="./images/avatar_xmas.jpg" alt="Avatar" />
+          <img class="banner-avatar" src="./images/avatar.jpeg" alt="Avatar" />
+          <div class="ny-greeting" id="nyCountdown">Chúc Mừng Năm Mới 2027</div>
           <h1 class="banner-title">
             Chào mừng bạn đến với<br/>Tiệm Sách Nhỏ Của Evans ✨
           </h1>
@@ -252,16 +253,17 @@
 
         <!-- 3. BÊN PHẢI: KHÁM PHÁ NGẪU NHIÊN -->
         <div class="ranking-right">
-          <h3>🎲 Khám Phá Ngẫu Nhiên</h3>
+          <h3>🧧 Rút Quẻ Đầu Năm</h3>
           <div id="randomCharCard" class="random-card-box">
-            <span class="random-placeholder-text"
-              >Chọn nhân vật ngẫu nhiên tại đây</span
-            >
+            <div class="fortune-card">
+              <div class="fortune-top">Quẻ đầu năm 2027</div>
+              <div class="fortune-han">福</div>
+              <p class="fortune-wish">Hít một hơi thật sâu, nghĩ về điều bạn mong, rồi rút quẻ.</p>
+              <div class="fortune-sign">Tiệm Sách Evans</div>
+            </div>
           </div>
 
-          <button id="randomBtn" class="capsule-btn">
-            Nhân vật khác <i class="bi bi-shuffle"></i>
-          </button>
+          <button id="randomBtn" class="capsule-btn">Rút quẻ</button>
         </div>
       </div>
 
@@ -295,12 +297,17 @@
             <div class="color-picker-wrapper">
               <span class="color-picker-label">Màu giấy:</span>
               <div class="color-options">
-                <label class="color-btn color-yellow active" title="Vàng Nắng">
+                <label class="color-btn color-newyear active" title="Năm Mới">
+                  <input type="radio" name="noteColor" value="#ffb3a7" checked />
+                </label>
+                <label class="color-btn color-hologram" title="Hologram 7 Màu">
+                  <input type="radio" name="noteColor" value="hologram" />
+                </label>
+                <label class="color-btn color-yellow" title="Vàng Nắng">
                   <input
                     type="radio"
                     name="noteColor"
                     value="#fff2b2"
-                    checked
                   />
                 </label>
                 <label class="color-btn color-pink" title="Hồng Nhạt">
@@ -317,9 +324,6 @@
                 </label>
                 <label class="color-btn color-orange" title="Cam Ấm">
                   <input type="radio" name="noteColor" value="#ffd7ba" />
-                </label>
-                <label class="color-btn color-hologram" title="Hologram 7 Màu">
-                  <input type="radio" name="noteColor" value="hologram" />
                 </label>
               </div>
             </div>
