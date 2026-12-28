@@ -2459,6 +2459,7 @@ function initDustParticles() {
   }
   if (canvas.dataset.nyActive === "1") return;
   canvas.dataset.nyActive = "1";
+  initLixi();
   canvas.style.opacity = "1";
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
@@ -2613,6 +2614,36 @@ function closeMobileMenu() {
   if (musicPlayer) {
     musicPlayer.classList.remove("hidden-by-menu");
   }
+}
+
+// ==================== HIỆU ỨNG LÌ XÌ RƠI ====================
+let lixiTimer = null;
+
+function initLixi() {
+  if (lixiTimer || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  function drop() {
+    if (document.hidden || document.querySelectorAll(".lixi").length >= 8) return;
+    const el = document.createElement("span");
+    el.className = "lixi";
+    el.setAttribute("aria-hidden", "true");
+    el.textContent = "福";
+    el.style.left = `${Math.random() * 95}vw`;
+    document.body.appendChild(el);
+    const sway = Math.random() * 120 - 60;
+    const spin = Math.random() * 80 - 40;
+    const fall = el.animate(
+      [
+        { transform: "translate(0, 0) rotate(0deg)" },
+        { transform: `translate(${sway}px, ${window.innerHeight + 80}px) rotate(${spin}deg)` },
+      ],
+      { duration: 6000 + Math.random() * 4000, easing: "linear" }
+    );
+    fall.onfinish = () => el.remove();
+  }
+
+  drop();
+  lixiTimer = setInterval(drop, 1400);
 }
 
 // ==================== GENERAL UTILITIES ====================
