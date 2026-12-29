@@ -2623,7 +2623,7 @@ function initLixi() {
   if (lixiTimer || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   function drop() {
-    if (document.hidden || document.querySelectorAll(".lixi").length >= 8) return;
+    if (document.hidden || document.querySelectorAll(".lixi").length >= (window.innerWidth < 768 ? 4 : 8)) return;
     const el = document.createElement("span");
     el.className = "lixi";
     el.setAttribute("aria-hidden", "true");

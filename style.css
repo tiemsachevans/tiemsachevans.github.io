@@ -7478,5 +7478,4 @@ body.dark-theme .fortune-binh { --fortune: #8fc4f5; }
   .ny-greeting { font-size: 0.85rem; padding: 5px 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .banner-title { font-size: 26px; line-height: 1.4; }
   .lixi { transform-origin: top; scale: 0.75; }
-  .lixi:nth-of-type(even) { display: none; }
 }
