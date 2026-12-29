@@ -1040,6 +1040,7 @@ function setModalTab(tab) {
   modal
     .querySelector(".modal-card")
     ?.classList.toggle("show-feedback", tab === "feedback");
+  modal.querySelector(".modal-card")?.classList.toggle("show-cards", tab === "cards");
   modal.querySelectorAll(".modal-tab").forEach((b) => {
     b.classList.toggle("active", b.dataset.tab === tab);
   });
@@ -1338,6 +1339,7 @@ window.openBotModalByName = async function (name) {
     renderModalCreated(char.created);
 
     openBotModalUI(modal, char.name);
+    initBirthdayCards(char.name);
 
     checkUnlockedPuzzles();
     await syncModalFeedbacksByName(char.name);
@@ -2912,6 +2914,170 @@ function initCountdown() {
   if (counting) countdownTimer = setInterval(tick, 1000);
 }
 
+// ==================== SINH NHẬT NHÂN VẬT ====================
+function baseCharName(name) {
+  return String(name || "").normalize("NFC").replace(/\s*\([^)]*\)\s*$/, "").trim();
+}
+
+async function fetchBirthdays() {
+  const client = await getSupabase();
+  const { data, error } = await client.from("characters").select("name, birthday").not("birthday", "is", null);
+  if (error) throw error;
+  return data;
+}
+
+async function initBirthday() {
+  const box = document.getElementById("birthdayBox");
+  if (!box) return;
+  const today = getToday().slice(5);
+  const names = new Map();
+  try {
+    (await fetchBirthdays())
+      .filter((c) => c.birthday === today)
+      .forEach((c) => names.set(baseCharName(c.name), c.name));
+  } catch (err) {
+    console.warn(err);
+  }
+  box.hidden = !names.size;
+  if (!names.size) return;
+  box.innerHTML = "";
+  names.forEach((name, base) => {
+    const item = document.createElement("div");
+    item.className = "new-char-banner-content";
+    item.setAttribute("role", "button");
+    item.tabIndex = 0;
+    item.innerHTML = `
+      <span class="new-badge">🎂 SINH NHẬT</span>
+      <span class="new-char-text">Hôm nay là sinh nhật của <b>${escapeHTML(base)}</b> — <i>Gửi thiệp ngay</i></span>
+      <i class="bi bi-chevron-right"></i>`;
+    item.onclick = async () => {
+      await openBotModalByName(name);
+      setModalTab("cards");
+    };
+    item.onkeydown = (e) => {
+      if (e.key === "Enter") item.click();
+    };
+    box.appendChild(item);
+  });
+}
+
+// ==================== THIỆP SINH NHẬT ====================
+function ensureCardPanel(modal) {
+  let panel = modal.querySelector(".modal-cards-col");
+  if (panel) return panel;
+  panel = document.createElement("div");
+  panel.className = "modal-cards-col";
+  panel.innerHTML = `
+    <div class="card-head">
+      <h4 class="modal-section-heading">Thiệp sinh nhật</h4>
+      <button type="button" class="card-close" aria-label="Đóng thiệp">&times;</button>
+    </div>
+    <div class="card-list"></div>
+    <div class="card-form">
+      <input type="text" class="feedback-input card-author" maxlength="40" placeholder="Tên lữ khách..." />
+      <textarea class="feedback-textarea card-content" maxlength="300" placeholder="Viết lời chúc sinh nhật..."></textarea>
+      <button type="button" class="feedback-submit-btn card-send">Gửi thiệp</button>
+    </div>
+    <p class="card-note"></p>`;
+  modal.querySelector(".modal-body").appendChild(panel);
+  panel.querySelector(".card-close").onclick = () => setModalTab("info");
+
+  const tab = document.createElement("button");
+  tab.type = "button";
+  tab.className = "modal-tab card-tab";
+  tab.dataset.tab = "cards";
+  tab.setAttribute("role", "tab");
+  tab.textContent = "Thiệp";
+  modal.querySelector(".modal-mobile-tabs")?.appendChild(tab);
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "modal-share-btn card-toggle";
+  toggle.textContent = "🎂 Thiệp";
+  toggle.onclick = () => {
+    const open = modal.querySelector(".modal-card").classList.contains("show-cards");
+    setModalTab(open ? "info" : "cards");
+  };
+  modal.querySelector(".modal-header-actions")?.prepend(toggle);
+  return panel;
+}
+
+async function loadCards(panel, name) {
+  const list = panel.querySelector(".card-list");
+  try {
+    const client = await getSupabase();
+    const { data, error } = await client
+      .from("birthday_cards")
+      .select("author, content, year")
+      .eq("char_name", name)
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (error) throw error;
+    if (panel.dataset.char !== name) return;
+    list.innerHTML = data.length
+      ? data.map((c) => `<div class="feedback-item birthday-card"><strong>${escapeHTML(c.author)}</strong> <small>${c.year}</small><p>${escapeHTML(c.content)}</p></div>`).join("")
+      : "<p>Chưa có thiệp nào.</p>";
+  } catch (err) {
+    console.warn(err);
+    list.innerHTML = "<p>Chưa tải được thiệp.</p>";
+  }
+}
+
+async function initBirthdayCards(fullName) {
+  const name = baseCharName(fullName);
+  const modal = document.getElementById("botModal");
+  if (!modal) return;
+  const panel = ensureCardPanel(modal);
+  const extras = [panel, modal.querySelector(".card-tab"), modal.querySelector(".card-toggle")];
+  panel.dataset.char = name;
+  const feedback = modal.querySelector("#dynamicFeedbackList");
+  if (feedback) panel.style.fontFamily = getComputedStyle(feedback).fontFamily;
+  panel.querySelector(".card-list").innerHTML = "";
+  panel.querySelector(".card-content").value = "";
+  extras.forEach((el) => el && (el.hidden = true));
+
+  let birthday = null;
+  try {
+    birthday = (await fetchBirthdays()).find((c) => baseCharName(c.name) === name)?.birthday;
+  } catch (err) {
+    console.warn(err);
+  }
+  if (panel.dataset.char !== name) return;
+  if (!birthday) {
+    setModalTab("info");
+    return;
+  }
+
+  extras.forEach((el) => el && (el.hidden = false));
+  const isToday = birthday === getToday().slice(5);
+  const [month, day] = birthday.split("-");
+  panel.querySelector(".card-form").hidden = !isToday;
+  panel.querySelector(".card-note").textContent = isToday ? "" : `Hòm thư mở vào ngày ${day}/${month} hằng năm.`;
+
+  const send = panel.querySelector(".card-send");
+  send.onclick = async () => {
+    const author = panel.querySelector(".card-author").value.trim() || "Lữ khách";
+    const input = panel.querySelector(".card-content");
+    const content = input.value.trim();
+    if (!content || send.disabled) return;
+    send.disabled = true;
+    try {
+      const client = await getSupabase();
+      const { error } = await client
+        .from("birthday_cards")
+        .insert({ char_name: name, author, content, year: Number(getToday().slice(0, 4)) });
+      if (error) throw error;
+      input.value = "";
+      await loadCards(panel, name);
+    } catch (err) {
+      console.warn(err);
+      panel.querySelector(".card-note").textContent = "Chưa gửi được thiệp, bạn thử lại nhé.";
+    }
+    send.disabled = false;
+  };
+  await loadCards(panel, name);
+}
+
 // ==================== RÚT QUẺ ĐẦU NĂM ====================
 const FORTUNES = [
   { key: "daicat", weight: 15, han: "大吉", name: "Đại cát", backup: "Năm mới rực rỡ, điều bạn chờ lâu rồi cũng gõ cửa." },
@@ -2983,6 +3149,7 @@ async function drawFortune() {
 }
 
 function initFortune() {
+  initBirthday();
   initCountdown();
   const btn = document.getElementById("randomBtn");
   if (!btn) return;

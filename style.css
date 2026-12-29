@@ -7479,3 +7479,23 @@ body.dark-theme .fortune-binh { --fortune: #8fc4f5; }
   .banner-title { font-size: 26px; line-height: 1.4; }
   .lixi { transform-origin: top; scale: 0.75; }
 }
+.birthday-btn { width: auto; padding: 4px 14px; border: 1px solid #e0a526; border-radius: 999px; background: #c62828; color: #ffe39a; }
+.modal-cards-col { display: none; flex-direction: column; gap: 10px; min-width: 0; overflow-y: auto; }
+#botModal .modal-card.show-cards .modal-cards-col { display: flex; }
+#botModal .modal-card.show-cards .modal-right-col { display: none !important; }
+#botModal .card-tab[hidden], #botModal .card-toggle[hidden] { display: none; }
+.card-form { display: flex; flex-direction: column; gap: 8px; }
+.card-form[hidden] { display: none; }
+.card-send { align-self: flex-end; padding: 6px 18px; border: 1px solid #e0a526; border-radius: 999px; background: #c62828; color: #ffe39a; }
+.birthday-card { margin-bottom: 8px; padding: 10px 12px; border: 2px solid #e0a526; border-radius: 10px; background: #fcebeb; color: #791f1f; white-space: pre-wrap; overflow-wrap: anywhere; }
+.birthday-card p { margin: 0 0 4px; }
+@media (max-width: 767px) {
+  #botModal .modal-card.show-cards .modal-left-col { display: none; }
+  .card-toggle { display: none !important; }
+}
+.birthday-box { display: flex; flex-direction: column; gap: 10px; }
+.birthday-box[hidden] { display: none; }
+.card-head { display: flex; justify-content: space-between; align-items: center; }
+.card-close { border: 0; background: none; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
+.birthday-card { border: 0; border-left: 3px solid #8b3a3a; border-radius: 4px; background: rgba(139, 58, 58, 0.04); color: inherit; }
+#botModal .modal-card.show-cards .card-toggle { background: #8b3a3a; border-color: #8b3a3a; color: #fff; }
